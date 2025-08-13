@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Demandes reçues{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Demandes reçues</h2>
+    
+    {% if demandes %}
+    <div class="list-group">
+        {% for demande in demandes %}
+        <div class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <img src="{% if demande.expediteur.photo_profil %}{{ demande.expediteur.photo_profil.url }}{% else %}/media/profil/user.png{% endif %}" 
+                        class="rounded-circle me-3" width="50" height="50">
+                    <strong>{{ demande.expediteur.prenom }} {{ demande.expediteur.nom }}</strong>
+                    <small class="text-muted">{{ demande.date_demande|date:"d/m/Y H:i" }}</small>
+                </div>
+                <div class="btn-group mr-2">
+                    <form method="post" action="{% url 'gerer_demande' demande.id 'accepte' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm">
+                            <i class="bi bi-check"></i> Accepter
+                        </button>
+                    </form>
+                    <form method="post" action="{% url 'gerer_demande' demande.id 'rejete' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            <i class="bi bi-x"></i> Rejeter
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        Aucune demande d'amitié en attente.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

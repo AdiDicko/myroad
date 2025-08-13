@@ -1,0 +1,12 @@
+{%extends 'base.html'%}
+{%block content%}
+<form method="POST" enctype="multipart/form-data" class="mb-4">
+    {% csrf_token %}
+    {{ form.as_p }}  <!-- Utilisez le formulaire Django plutôt que des champs manuels -->
+    <div class="mb-3">
+        <button type="submit" name="changer_photo" class="btn btn-primary">
+            <i class="bi bi-upload"></i> Changer ma photo
+        </button>
+    </div>
+</form>
+{%endblock%}

@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<style>
+    .voyage-card {
+        transition: transform 0.2s;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .voyage-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .voyage-map {
+        height: 200px;
+        width: 100%;
+    }
+    .transport-icon {
+        font-size: 1.2rem;
+        margin-right: 5px;
+    }
+    .badge-participants {
+        background-color: #6c757d;
+    }
+    .badge-organisateur {
+        background-color: #28a745;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+    }
+    .voyage-actions {
+        margin-top: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Mes Voyages</h2>
+        <a href="{% url 'creer_voyage' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Créer un nouveau voyage
+        </a>
+    </div>
+
+    {% if voyages %}
+    <div class="row">
+        {% for voyage in voyages %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card voyage-card">
+                <div id="map-{{ voyage.id }}" class="voyage-map"></div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ voyage.nom }}</h5>
+                    <h6 class="card-subtitle mb-2 text-muted">
+                        <i class="fas fa-calendar-alt"></i> {{ voyage.date_depart|date:"d/m/Y H:i" }}
+                    </h6>
+                    
+                    <p class="card-text">
+                        <i class="fas fa-route"></i> 
+                        <strong>De:</strong> {{ voyage.point_depart|truncatechars:20 }}<br>
+                        <strong>À:</strong> {{ voyage.destination|truncatechars:20 }}
+                    </p>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge badge-secondary">
+                            <i class="fas fa-{% if voyage.mode_transport == 'VEHICULES' %}car{% elif voyage.mode_transport == 'A_PIED' %}walking{% else %}bus{% endif %}"></i>
+                            {{ voyage.get_mode_transport_display }}
+                        </span>
+                        
+                        <span class="badge badge-participants">
+                            <i class="fas fa-users"></i> {{ voyage.participant.count }}
+                        </span>
+                        
+                        {% if voyage.id_voyageur == request.user %}
+                        <span class="badge badge-organisateur">
+                            <i class="fas fa-crown"></i> Organisateur
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="voyage-actions">
+                        <a href="{% url 'modifier_voyage' voyage.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i> Modifier
+                        </a>
+                        <a href="#" class="btn btn-sm btn-outline-info" data-toggle="modal" data-target="#detailsVoyage{{ voyage.id }}">
+                            <i class="fas fa-info-circle"></i> Détails
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Détails du voyage -->
+        <div class="modal fade" id="detailsVoyage{{ voyage.id }}" tabindex="-1" role="dialog" aria-labelledby="detailsVoyageLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="detailsVoyageLabel">{{ voyage.nom }}</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Date de départ:</strong> {{ voyage.date_depart|date:"d/m/Y H:i" }}</p>
+                                <p><strong>Point de départ:</strong> {{ voyage.point_depart }}</p>
+                                <p><strong>Destination:</strong> {{ voyage.destination }}</p>
+                                <p><strong>Distance:</strong> {{ voyage.distance_km|floatformat:2 }} km</p>
+                                <p><strong>Mode de transport:</strong> {{ voyage.get_mode_transport_display }}</p>
+                                
+                                {% comment %} {% if voyage.consommation_estimee %}
+                                <p><strong>Consommation estimée:</strong> {{ voyage.consommation_estimee }} L</p>
+                                {% endif %} {% endcomment %}
+                            </div>
+                            <div class="col-md-6">
+                                <div id="modal-map-{{ voyage.id }}" style="height: 300px;"></div>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <h5>Participants</h5>
+                        <div class="participants-list">
+                            {% for participant in voyage.participant.all %}
+                            <div class="d-flex align-items-center mb-2">
+                                <img src="{{ participant.photo_profil.url }}" class="rounded-circle mr-2" width="30" height="30" alt="{{ participant }}">
+                                <span>
+                                    {{ participant }}
+                                    {% if participant == voyage.id_voyageur %}
+                                    <span class="badge badge-success ml-2">Organisateur</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if voyage.note %}
+                        <hr>
+                        <h5>Notes</h5>
+                        <p>{{ voyage.note }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+        <div class="card-body">
+            <i class="fas fa-route fa-4x mb-3"></i>
+            <h4>Vous n'avez aucun voyage pour le moment</h4>
+            <p>Commencez par créer votre premier voyage !</p>
+            <a href="{% url 'creer_voyage' %}" class="btn btn-primary mt-3">
+                <i class="fas fa-plus"></i> Créer un voyage
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script>
+    // Initialisation des cartes pour chaque voyage
+    document.addEventListener('DOMContentLoaded', function() {
+        {% for voyage in mes_voyages %}
+        // Carte miniature dans la liste
+        initVoyageMap('map-{{ voyage.id }}', '{{ voyage.point_depart }}', '{{ voyage.destination }}', false);
+        
+        // Carte détaillée dans le modal
+        $('#detailsVoyage{{ voyage.id }}').on('shown.bs.modal', function () {
+            initVoyageMap('modal-map-{{ voyage.id }}', '{{ voyage.point_depart }}', '{{ voyage.destination }}', true);
+        });
+        {% endfor %}
+    });
+
+    // Fonction pour initialiser une carte de voyage
+    function initVoyageMap(mapId, startCoords, endCoords, showRoute) {
+        try {
+            // Convertir les coordonnées
+            const [startLat, startLng] = startCoords.split(',').map(parseFloat);
+            const [endLat, endLng] = endCoords.split(',').map(parseFloat);
+            
+            // Créer la carte
+            const map = L.map(mapId).setView([(startLat + endLat) / 2, (startLng + endLng) / 2], 7);
+            
+            // Ajouter la couche OpenStreetMap
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Ajouter les marqueurs
+            const startMarker = L.marker([startLat, startLng]).addTo(map)
+                .bindPopup("Point de départ");
+            
+            const endMarker = L.marker([endLat, endLng]).addTo(map)
+                .bindPopup("Destination");
+            
+            // Si on veut afficher la route
+            if (showRoute) {
+                const route = L.polyline(
+                    [[startLat, startLng], [endLat, endLng]],
+                    {color: 'blue'}
+                ).addTo(map);
+                
+                // Ajuster la vue pour voir toute la route
+                map.fitBounds(route.getBounds());
+            } else {
+                // Ajuster la vue pour voir les deux points
+                map.fitBounds([startMarker.getLatLng(), endMarker.getLatLng()]);
+            }
+        } catch (e) {
+            console.error("Erreur lors de l'initialisation de la carte:", e);
+        }
+    }
+</script>
+{% endblock %}

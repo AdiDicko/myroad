@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>Créer un voyage</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    
+    <div class="form-group">
+        {{ form.nom.label_tag }}
+        {{ form.nom }}
+    </div>
+
+    <div class="form-group">
+        {{ form.compagnons.label_tag }}
+        {{ form.compagnons }}
+    </div>
+
+    <div class="form-group">
+        {{ form.vehicule_utilise.label_tag }}
+        {{ form.vehicule_utilise }}
+    </div>
+    
+    <div class="form-group">
+        <label for="point_depart">Point de départ</label>
+        <input type="text" id="point_depart" name="point_depart" class="form-control" required>
+        {{ form.point_depart_cord }}
+    </div>
+    
+    <div class="form-group">
+        <label for="destination">Destination</label>
+        <input type="text" id="destination" name="destination" class="form-control" required>
+        {{ form.destination_cord }}
+    </div>
+    
+    <div id="map" style="height: 400px; margin: 20px 0;"></div>
+    
+    <div class="form-group">
+        {{ form.mode_transport.label_tag }}
+        {{ form.mode_transport }}
+    </div>
+    
+    <div class="form-group">
+        {{ form.date_depart.label_tag }}
+        {{ form.date_depart }}
+    </div>
+    
+    <div class="form-group">
+        {{ form.note.label_tag }}
+        {{ form.note }}
+    </div>
+    
+    <button type="submit" class="btn btn-primary">Créer le voyage</button>
+</form>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser la carte
+    const map = L.map('map').setView([46.0, 2.0], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Marqueurs pour départ et arrivée
+    let startMarker, endMarker;
+    
+    // Géocodage pour le point de départ
+    const pointDepartInput = document.getElementById('point_depart');
+// Modifiez vos listeners pour gérer les erreurs
+pointDepartInput.addEventListener('change', function() {
+    if (!this.value.trim()) return;
+    
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(this.value)}`)
+        .then(response => {
+            if (!response.ok) throw new Error('Erreur réseau');
+            return response.json();
+        })
+        .then(data => {
+            if (!data || data.length === 0) {
+                alert("Adresse introuvable, veuillez essayer une autre formulation");
+                return;
+            }
+            const lat = parseFloat(data[0].lat);
+            const lon = parseFloat(data[0].lon);
+            
+            document.getElementById('{{ form.point_depart_cord.id_for_label }}').value = `${lat},${lon}`;
+            
+            if (startMarker) map.removeLayer(startMarker);
+            startMarker = L.marker([lat, lon], {draggable: true})
+                .addTo(map)
+                .bindPopup('Point de départ');
+            
+            startMarker.on('dragend', function(e) {
+                const newPos = e.target.getLatLng();
+                document.getElementById('{{ form.point_depart_cord.id_for_label }}').value = 
+                    `${newPos.lat},${newPos.lng}`;
+            });
+            
+            map.setView([lat, lon], 12);
+        })
+        .catch(error => {
+            console.error("Erreur de géocodage:", error);
+            alert("Erreur lors de la recherche de l'adresse");
+        });
+});
+    
+    // Géocodage pour la destination
+    const destinationInput = document.getElementById('destination');
+    destinationInput.addEventListener('change', function() {
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${this.value}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lon = parseFloat(data[0].lon);
+                    
+                    // Mettre à jour le champ caché
+                    document.getElementById('{{ form.destination_cord.id_for_label }}').value = `${lat},${lon}`;
+                    
+                    // Placer le marqueur
+                    if (endMarker) map.removeLayer(endMarker);
+                    endMarker = L.marker([lat, lon], {draggable: true})
+                        .addTo(map)
+                        .bindPopup('Destination');
+                    
+                    // Mettre à jour les coordonnées si on déplace le marqueur
+                    endMarker.on('dragend', function(e) {
+                        const newPos = e.target.getLatLng();
+                        document.getElementById('{{ form.destination_cord.id_for_label }}').value = 
+                            `${newPos.lat},${newPos.lng}`;
+                    });
+                    
+                    map.setView([lat, lon], 12);
+                }
+            });
+    });
+});
+</script>
+{% endblock %}

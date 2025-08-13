@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .ami-resultat{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #ccc;
+    }
+    .ami-resultat form{
+        margin: 0;
+    }
+</style>
+<div class="container">
+    <form method="GET" action="{% url 'chercherami' %}">
+        <input type="text" name="query" placeholder="Rechercher un ami" value="{{ query }}">
+        <button type="submit">Rechercher</button>
+    </form>
+</div>
+<hr>
+
+{% if resultat %}
+    <div class="ami-resultat">
+        
+            {% for user in resultat %}
+                <span>
+                  <img  src="{{user.profil.photo_profil.url}}" class="rounded-frame mb-2" width="40" height="40" style="border-radius: 50%;"></img> {{ user.nom }} {{ user.prenom }}
+                </span>
+                    <a href="{% url 'ajouter_ami' user.id%}" class="btn btn-success">Envoyer une demande d'ami</a>
+            {% endfor %}
+    </div>
+{% else %}
+    <span>Aucun profil trouvé</span>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Mes amis{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Mes amis</h2>
+
+   {% if messages_non_lus %}
+    {% for msg in messages_non_lus %}
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            Vous avez un nouveau message de 
+            <a href="{% url 'chat_page' user_id=msg.expediteur.id %}">
+                {{ msg.expediteur.prenom }} {{ msg.expediteur.nom }}
+            </a>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+    
+    {% if amis %}
+    <div class="row">
+        {% for ami in amis %}
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                   <img src="{% if ami.profil.photo_profil %}{{ ami.profil.photo_profil.url }}{% else %}/media/profil/user.png{% endif %}" 
+                        class="rounded-circle me-3" width="100" height="100">
+                    <h5>{{ ami.prenom }} {{ ami.nom }}</h5>
+                    <p class="text-muted">{{ ami.email }}</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{%url 'chat_page' user_id=ami.id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-chat"></i> Message
+                        </a>
+                        <form method="post" action="{% url 'supprimer_ami' user_id=ami.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-person-dash"></i> Supprimer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        Vous n'avez pas encore d'amis. Recherchez des utilisateurs pour commencer.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Accueil - MyRoad{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 mx-auto text-center">
+            <h1 class="display-4 mb-4">Bienvenue sur MyRoad</h1>
+            <p class="lead">Planifiez vos roadtrips en toute simplicité</p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if not user.is_authenticated %}
+                <div class="d-grid gap-3 d-sm-flex justify-content-sm-center mt-5">
+                    <a href="{% url 'inscription' %}" class="btn btn-primary btn-lg px-4 gap-3">S'inscrire</a>
+                    <a href="{% url 'connection' %}" class="btn btn-outline-secondary btn-lg px-4">Se connecter</a>
+                </div>
+            {% else %}
+            <div class="profil-picture mb-4">
+    {% if user.profil.photo_profil %}
+        <img src="{{ user.profil.photo_profil.url }}" 
+             class="rounded-circle" 
+             width="150" 
+             height="150"
+             alt="Photo de profil">
+    {% else %}
+        <img src="/static/images/default-profile.png" 
+             class="rounded-circle" 
+             width="150" 
+             height="150"
+             alt="Photo de profil par défaut">
+    {% endif %}
+</div>
+
+<form method="POST" enctype="multipart/form-data" class="mb-4">
+    {% csrf_token %}
+    {{ form.as_p }}  <!-- Utilisez le formulaire Django plutôt que des champs manuels -->
+    <div class="mb-3">
+        <a href="{% url 'changer_profil'%}" class="btn btn-primary">
+            <i class="bi bi-upload"></i> Changer ma photo
+        </a>
+    </div>
+</form>
+
+
+                <div class="card mt-4">
+                    <div class="card-body">
+                        <h2 class="card-title">Bonjour, {{ user.prenom }} {{ user.nom }}</h2>
+                        <p class="card-text">Vous êtes connecté avec l'email : {{ user.email }}</p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'ma_page' %}" class="btn btn-primary">Accéder à mon espace</a>
+                            <a href="{% url 'deconnection' %}" class="btn btn-outline-danger">Déconnexion</a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-geo-alt fs-1 text-primary mb-3"></i>
+                    <h3>Planifiez</h3>
+                    <p>Créez vos itinéraires de voyage personnalisés</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-car-front fs-1 text-primary mb-3"></i>
+                    <h3>Suivez</h3>
+                    <p>Enregistrez vos trajets et consommations</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-people fs-1 text-primary mb-3"></i>
+                    <h3>Partagez</h3>
+                    <p>Collaborez avec vos amis sur vos roadtrips</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://via.placeholder.com/1920x600');
+        background-size: cover;
+        background-position: center;
+        color: white;
+        padding: 100px 0;
+        margin-bottom: 50px;
+    }
+    .feature-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+    i {
+        color: rgba(31, 31, 31, 1)
+    }
+</style>
+{% endblock %}

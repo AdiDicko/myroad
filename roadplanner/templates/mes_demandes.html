@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Demandes envoyées{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Mes demandes envoyées</h2>
+    
+    {% if demandes %}
+    <div class="list-group">
+        {% for demande in demandes %}
+        <div class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <img src="{% if demande.destinataire.photo_profil %}{{ demande.destinataire.photo_profil.url }}{% else %}/media/profil/user.png{% endif %}" 
+                        class="rounded-circle me-3" width="50" height="50">
+                    <strong>{{ demande.destinataire.prenom }} {{ demande.destinataire.nom }}</strong>
+                    <small class="text-muted">{{ demande.date_demande|date:"d/m/Y H:i" }}</small>
+                </div>
+                <span class="badge bg-warning text-dark">En attente</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        Vous n'avez envoyé aucune demande d'amitié.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
